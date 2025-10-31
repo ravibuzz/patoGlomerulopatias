@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quiz Interativo: Glomerulopatias</title>
+    <!-- Carrega o Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Adiciona a fonte Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* Estilo base com a fonte Inter */
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        
+        /* Estilos para os cards de opção */
+        .option-card {
+            transition: background-color 0.2s, border-color 0.2s;
+        }
+
+        /* Classes de feedback que serão aplicadas via JS */
+        
+        /* Estado Correto (selecionado ou não) */
+        .feedback-correct {
+            background-color: #f0fdf4; /* green-50 */
+            border-color: #22c55e; /* green-500 */
+        }
+        .feedback-correct .feedback-text {
+            color: #15803d; /* green-800 */
+            border-top-color: #bbf7d0; /* green-200 */
+        }
+        .feedback-correct .option-prefix {
+            background-color: #22c55e; /* green-500 */
+            color: white;
+        }
+        
+        /* Estado Incorreto (selecionado pelo usuário) */
+        .feedback-incorrect {
+            background-color: #fef2f2; /* red-50 */
+            border-color: #ef4444; /* red-500 */
+        }
+        .feedback-incorrect .feedback-text {
+            color: #b91c1c; /* red-800 */
+            border-top-color: #fecaca; /* red-200 */
+        }
+        .feedback-incorrect .option-prefix {
+            background-color: #ef4444; /* red-500 */
+            color: white;
+        }
+
+        /* Estado Revelado (nem correto, nem selecionado) */
+        .feedback-revealed {
+            background-color: #f9fafb; /* gray-50 */
+            border-color: #d1d5db; /* gray-300 */
+        }
+         .feedback-revealed .feedback-text {
+            color: #4b5563; /* gray-600 */
+            border-top-color: #e5e7eb; /* gray-200 */
+        }
+        .feedback-revealed .option-prefix {
+            background-color: #d1d5db; /* gray-300 */
+            color: #4b5563; /* gray-600 */
+        }
+
+        /* Esconde o texto de feedback por padrão */
+        .feedback-text {
+            display: none; /* Alterado de 'hidden' para 'display: none' para JS */
+        }
+    </style>
+</head>
+<body class="bg-gray-100 text-gray-900">
+
+    <div class="container mx-auto p-4 md:p-8 max-w-4xl">
+        
+        <!-- Cabeçalho -->
+        <header class="text-center mb-8 md:mb-12">
+            <h1 class="text-3xl md:text-4xl font-bold text-blue-800">Quiz: Glomerulopatias (Nível Superior)</h1>
+            <p class="text-lg text-gray-700 mt-2">Teste seu conhecimento aprofundado em patologia renal.</p>
+        </header>
+
+        <!-- Container do Quiz -->
+        <main id="quiz-container">
+            <!-- As questões serão injetadas aqui pelo JavaScript -->
+        </main>
+
+        <!-- Rodapé com botão de Reset -->
+        <footer class="text-center mt-12">
+            <button id="reset-button" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-8 rounded-lg shadow-md transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-opacity-50">
+                Reiniciar Quiz
+            </button>
+        </footer>
+
+    </div>
+
+    <script>
+        // --- BANCO DE DADOS DAS QUESTÕES ---
+        // Todos os dados foram extraídos do arquivo markdown
+        const quizData = [
+            // Tópico 1
+            {
+                topic: "Tópico 1: Conceitos Gerais, Diagnóstico e Patogênese",
+                question: "1. Um paciente apresenta um quadro de rápida deterioração da função renal. A biópsia renal é solicitada. Qual é a sequência investigativa mais lógica e completa para diferenciar uma glomerulopatia primária de outras causas, assumindo que a Microscopia Ótica (MO) inicial com HE é inconclusiva?",
+                options: [
+                    { id: "a", text: "Iniciar com Microscopia Eletrônica (ME) para avaliar os pedicelos; se houver fusão, tratar como Doença de Lesões Mínimas (DLM). Se normal, solicitar Imunofluorescência (IF)." },
+                    { id: "b", text: "Realizar impregnação argêntica; se negativa, realizar IF. Se a IF for positiva, trata-se de glomerulonefrite primária, sendo a ME necessária apenas para confirmar a localização exata dos depósitos." },
+                    { id: "c", text: "Solicitar IF imediatamente. Se a IF for linear, confirmar com ME a localização na MBG. Se a IF for granular, a ME é desnecessária, pois a localização (subepitelial ou subendotelial) não altera o diagnóstico." },
+                    { id: "d", text: "Realizar coloração de PAS para avaliar espessamento da MBG. Se positivo, realizar ME para localizar os depósitos. Se a ME for inconclusiva, a IF é usada para determinar o tipo de imunocomplexo." }
+                ],
+                correctAnswer: "b",
+                feedback: {
+                    a: "Incorreto. A ME é um passo posterior, geralmente após a IF, ou quando se suspeita de DLM (onde a IF é negativa). Não é o primeiro passo investigativo após um HE inconclusivo.",
+                    b: "Correto. A sequência diagnóstica padrão inicia-se com a MO (HE, PAS, Prata). Se inconclusiva, a IF é o próximo passo crucial, pois define se a doença é mediada por ICs (primária) e qual o padrão (granular vs. linear). A ME é confirmatória para localizar *exatamente* os depósitos ou identificar alterações ultraestruturais.",
+                    c: "Incorreto. A localização na ME (subepitelial vs. subendotelial) é crucial para diferenciar patologias com IF granular (ex: GNPA vs. Membranosa), portanto a ME *não* é desnecessária.",
+                    d: "Incorreto. Esta alternativa inverte a ordem lógica. A IF geralmente precede a ME para determinar *se* e *qual* tipo de depósito existe, antes de se buscar a localização ultraestrutural."
+                }
+            },
+            {
+                topic: "Tópico 1: Conceitos Gerais, Diagnóstico e Patogênese",
+                question: "2. A seletividade da barreira de filtração glomerular (BFG) é um pilar de sua função. Sobre os mecanismos que impedem a passagem da albumina para o espaço urinário em condições normais, qual afirmação descreve mais precisamente a interação de seus componentes?",
+                options: [
+                    { id: "a", text: "O endotélio fenestrado atua como a principal barreira de tamanho, enquanto os podócitos, através de suas cargas negativas, repelem a albumina." },
+                    { id: "b", text: "A Membrana Basal Glomerular (MBG), rica em colágeno tipo IV, é a única estrutura responsável pela restrição de tamanho, sendo eletricamente neutra." },
+                    { id: "c", text: "A albumina é primariamente retida por sua carga negativa, que é repelida pelas cargas negativas da MBG. A restrição por tamanho, exercida pelo endotélio e podócitos, é um fator secundário." },
+                    { id: "d", text: "As fendas de filtração entre os pedicelos dos podócitos são a principal barreira de tamanho, enquanto a MBG, através de suas cargas negativas, é a principal barreira de carga." }
+                ],
+                correctAnswer: "d",
+                feedback: {
+                    a: "Incorreto. Esta alternativa inverte os papéis. A MBG (e os podócitos) fornecem a barreira de carga negativa, não apenas os podócitos. O endotélio é uma barreira de tamanho, mas não a principal.",
+                    b: "Incorreto. A MBG é a principal barreira de *carga* (é fortemente negativa), não de tamanho, e não é eletricamente neutra.",
+                    c: "Incorreto. A restrição por tamanho não é secundária; ambas (carga e tamanho) são cruciais e primárias. A albumina é grande *e* negativa.",
+                    d: "Correto. A barreira de filtração possui dois componentes principais: seletividade de tamanho (barreiras físicas) e seletividade de carga. A principal barreira de *carga* é a MBG (negativa, repele albumina negativa). As principais barreiras de *tamanho* são o endotélio e, crucialmente, as fendas de filtração entre os pedicelos dos podócitos."
+                }
+            },
+            {
+                topic: "Tópico 1: Conceitos Gerais, Diagnóstico e Patogênese",
+                question: "3. A patogênese das glomerulopatias primárias é centrada na deposição de imunocomplexos (ICs). Qual cenário é mais compatível com a formação de um imunocomplexo *in situ*?",
+                options: [
+                    { id: "a", text: "Um antígeno exógeno (medicamentoso) circula, liga-se a um anticorpo plasmático formando um grande complexo, que é subsequentemente filtrado e fica retido na região subendotelial." },
+                    { id: "b", text: "Um autoanticorpo reconhece um componente intrínseco da superfície dos pedicelos (ex: receptor de fosfolipase A2), ligando-se a ele e formando o complexo diretamente na localização subepitelial." },
+                    { id: "c", text: "Fragmentos de DNA (antígeno endógeno) de células necróticas formam complexos circulantes que, devido ao seu tamanho, depositam-se no mesângio." },
+                    { id: "d", text: "Um antígeno bacteriano solúvel atravessa a MBG e deposita-se na região subepitelial; subsequentemente, anticorpos circulantes atravessam a MBG e ligam-se a este antígeno \"plantado\"." }
+                ],
+                correctAnswer: "b",
+                feedback: {
+                    a: "Incorreto. Isso descreve a formação de um imunocomplexo *circulante* que é posteriormente depositado.",
+                    b: "Correto. A formação *in situ* ocorre quando o anticorpo se liga a um antígeno *dentro* do glomérulo. Este exemplo (anticorpo vs. PLA2R no podócito) é o mecanismo clássico da Nefropatia Membranosa.",
+                    c: "Incorreto. Assim como (a), isso descreve um complexo *circulante* (antígeno + anticorpo no sangue) que é filtrado e fica retido.",
+                    d: "Incorreto. Embora a formação do complexo ocorra *in situ* (no glomérulo), o antígeno é exógeno (\"plantado\"). A alternativa (b) é um exemplo mais clássico de formação *in situ* contra um antígeno *intrínseco*, que é uma distinção importante. (Nota: O PDF considera ambos os tipos 'd' e 'b' como *in situ*, mas 'b' é o exemplo mais direto de autoimunidade intrínseca)."
+                }
+            },
+            {
+                topic: "Tópico 1: Conceitos Gerais, Diagnóstico e Patogênese",
+                question: "4. Na investigação de glomerulopatias, a Imunofluorescência (IF) revela padrões distintos. Um padrão \"granular\" é caracteristicamente associado a qual mecanismo?",
+                options: [
+                    { id: "a", text: "Anticorpos que reconhecem de forma difusa e uniforme um componente estrutural da Membrana Basal Glomerular, como o colágeno tipo IV." },
+                    { id: "b", text: "Deposição de imunocomplexos formados *in situ* ou circulantes em locais descontínuos, como o mesângio ou em agregados subepiteliais separados pelos pedicelos." },
+                    { id: "c", text: "Uma disfunção de linfócitos T que leva à liberação de citocinas, causando lesão podocitária sem qualquer deposição de anticorpos ou complemento." },
+                    { id: "d", text: "Deposição contínua e homogênea de C5b-9 ao longo de toda a superfície da MBG, resultante da aglomeração de imunocomplexos subepiteliais." }
+                ],
+                correctAnswer: "b",
+                feedback: {
+                    a: "Incorreto. Isso descreve um padrão *linear*, característico da Síndrome de Goodpasture (Anti-MBG).",
+                    b: "Correto. O padrão \"granular\" ocorre porque os ICs (circulantes ou *in situ*) se depositam em aglomerados descontínuos (\"grãos\"), seja no mesângio ou \"salpicados\" no subepitélio/subendotélio (ex: GNPA, Nefropatia Membranosa).",
+                    c: "Incorreto. Isso descreve uma doença pauci-imune (ex: Doença de Lesões Mínimas), onde a IF seria *negativa*.",
+                    d: "Incorreto. Isso descreve um padrão contínuo, não granular. (Nota: O PDF descreve a Membranosa como 'contínuo/linear', mas o padrão granular clássico é o da alternativa 'b')."
+                }
+            },
+            {
+                topic: "Tópico 1: Conceitos Gerais, Diagnóstico e Patogênese",
+                question: "5. A localização do depósito de imunocomplexos (IC) dita a resposta inflamatória subsequente. Qual das seguintes correlações entre localização, mecanismo de lesão e síndrome clínica está mais correta?",
+                options: [
+                    { id: "a", text: "Localização Subepitelial -> Ativação de C5b-9 (MAC) -> Lesão direta de podócitos -> Síndrome Nefrótica." },
+                    { id: "b", text: "Localização Subendotelial -> Ativação de C5b-9 (MAC) -> Lesão direta de podócitos -> Síndrome Nefrótica." },
+                    { id: "c", text: "Localização Subepitelial -> Recrutamento de neutrófilos (C3a/C5a) -> Lesão endotelial -> Síndrome Nefrítica." },
+                    { id: "d", text: "Localização Mesangial -> Ativação do SRAA -> Hipertensão leve -> Síndrome Nefrótica." }
+                ],
+                correctAnswer: "a",
+                feedback: {
+                    a: "Correto. Esta é a dicotomia clássica. Depósitos subepiteliais (afastados do sangue) não recrutam neutrófilos. Eles ativam o C5b-9 (MAC) localmente, que lesiona os podócitos, causando proteinúria maciça (Síndrome Nefrótica).",
+                    b: "Incorreto. Depósitos subendoteliais (em contato com o sangue) tendem a causar resposta inflamatória (nefrítica), não lesão podocitária direta.",
+                    c: "Incorreto. Depósitos subepiteliais causam Síndrome Nefrótica (via MAC), não Nefrítica (via neutrófilos). Esta alternativa inverte a patogênese.",
+                    d: "Incorreto. Depósitos mesangiais tendem a ativar inflamação (nefrítica). A ativação do SRAA na nefrótica é *secundária* à hipovolemia, não o mecanismo primário de lesão."
+                }
+            },
+            // Tópico 2
+            {
+                topic: "Tópico 2: Glomerulonefrite Proliferativa Aguda (GNPA) / Pós-Infecciosa",
+                question: "6. Paciente pediátrico, 8 anos, apresenta hematúria, edema periorbital e hipertensão arterial, 3 semanas após um episódio de impetigo. A biópsia renal revela glomérulos hipercelulares. Qual é o achado ultraestrutural (Microscopia Eletrônica) característico e patognomônico desta condição?",
+                options: [
+                    { id: "a", text: "Apagamento difuso dos pedicelos dos podócitos, sem depósitos eletrodensos." },
+                    { id: "b", text: "Espessamento lamelar da lâmina densa da MBG, com aspecto de \"folheado\"." },
+                    { id: "c", text: "Depósitos eletrodensos amorfos na região subepitelial, conhecidos como \"humps\" (corcovas)." },
+                    { id: "d", text: "Depósitos eletrodensos lineares e contínuos ao longo de toda a MBG." }
+                ],
+                correctAnswer: "c",
+                feedback: {
+                    a: "Incorreto. Este é o achado clássico da Doença por Lesões Mínimas (DLM), que causa síndrome nefrótica.",
+                    b: "Incorreto. Este achado é mais associado a outras glomerulopatias, como a Síndrome de Alport (embora não infecciosa).",
+                    c: "Correto. O quadro clínico é de Síndrome Nefrítica pós-infecciosa (GNPA). O achado patognomônico na ME são os \"humps\" (corcovas), que são grandes depósitos de ICs na região subepitelial.",
+                    d: "Incorreto. Este é o achado da GNRP Tipo Anti-MBG (Síndrome de Goodpasture)."
+                }
+            },
+            {
+                topic: "Tópico 2: Glomerulonefrite Proliferativa Aguda (GNPA) / Pós-Infecciosa",
+                question: "7. Na Glomerulonefrite Pós-Estreptocócica (GNPE), a hipercelularidade glomerular observada na Microscopia Ótica (MO) é primariamente resultado da:",
+                options: [
+                    { id: "a", text: "Proliferação exclusiva das células epiteliais parietais, formando crescentes que comprimem o tufo." },
+                    { id: "b", text: "Infiltração de células inflamatórias (PMNs e macrófagos) e proliferação de células residentes (endoteliais e mesangiais)." },
+                    { id: "c", text: "Apenas da proliferação de células mesangiais, em resposta ao depósito de IgA." },
+                    { id: "d", text: "Edema do estroma mesangial e exsudação plasmática, sem uma proliferação celular verdadeira." }
+                ],
+                correctAnswer: "b",
+                feedback: {
+                    a: "Incorreto. A proliferação das células parietais forma crescentes, o que define a GNRP (Glomerulonefrite Rapidamente Progressiva), uma evolução rara (1%) da GNPE.",
+                    b: "Correto. A GNPA é uma glomerulonefrite *proliferativa*. A hipercelularidade é mista: há infiltração de células inflamatórias (neutrófilos, macrófagos) atraídas pelos ICs subendoteliais/mesangiais, e também proliferação das células residentes (endoteliais e mesangiais) estimuladas por fatores de crescimento.",
+                    c: "Incorreto. Proliferação mesangial por IgA define a Nefropatia por IgA (Doença de Berger), não a GNPE.",
+                    d: "Incorreto. Embora haja edema e exsudação, a proliferação celular (tanto inflamatória quanto residente) é o componente definidor da hipercelularidade."
+                }
+            },
+            {
+                topic: "Tópico 2: Glomerulonefrite Proliferativa Aguda (GNPA) / Pós-Infecciosa",
+                question: "8. Qual perfil laboratorial sérico é mais esperado nas primeiras semanas de uma Glomerulonefrite Proliferativa Aguda (GNPA) clássica?",
+                options: [
+                    { id: "a", text: "Redução de C3, C4 normal e IgG anti-estreptococos elevada." },
+                    { id: "b", text: "Redução de C3, redução de C4 e ANCA positivo." },
+                    { id: "c", text: "C3 e C4 normais, com anticorpos anti-MBG positivos." },
+                    { id: "d", text: "Redução de C4, C3 normal e IgG anti-PLA2R positivo." }
+                ],
+                correctAnswer: "a",
+                feedback: {
+                    a: "Correto. A GNPE ativa o sistema complemento (via clássica e/ou alternativa), levando a um consumo e redução de C3. O C4 geralmente está normal. A infecção prévia leva à produção de anticorpos contra o estreptococo (ex: Anti-estreptolisina O, ASLO, ou IgG anti-estreptococos).",
+                    b: "Incorreto. C4 baixo sugere via clássica pura (como no LES) e ANCA+ está associado à GNRP Pauci-imune.",
+                    c: "Incorreto. C3/C4 normais com Anti-MBG+ é o perfil da GNRP Tipo Anti-MBG.",
+                    d: "Incorreto. Anti-PLA2R+ é o marcador da Nefropatia Membranosa. C3 normal também é esperado na Membranosa."
+                }
+            },
+            {
+                topic: "Tópico 2: Glomerulonefrite Proliferativa Aguda (GNPA) / Pós-Infecciosa",
+                question: "9. A fisiopatologia da síndrome nefrítica na GNPA (hipertensão, edema e oligúria) é melhor explicada por:",
+                options: [
+                    { id: "a", text: "Lesão podocitária extensa pelo complexo de ataque à membrana (MAC), levando à albuminúria maciça e ativação secundária do SRAA." },
+                    { id: "b", text: "Compressão do lúmen dos capilares glomerulares pela hipercelularidade (inflamatória e proliferativa), resultando em redução da TFG e retenção primária de sódio e água (hipervolemia)." },
+                    { id: "c", text: "Formação de crescentes que obliteram o espaço de Bowman, levando à rápida perda de função renal e necessidade imediata de diálise." },
+                    { id: "d", text: "Deposição de imunocomplexos subepiteliais que ativam o SRAA, causando vasoconstrição e retenção de volume, apesar da TFG estar preservada." }
+                ],
+                correctAnswer: "b",
+                feedback: {
+                    a: "Incorreto. Isso descreve a fisiopatologia da Síndrome Nefrótica (lesão podocitária por MAC e ativação *secundária* do SRAA devido à hipoalbuminemia).",
+                    b: "Correto. A Síndrome Nefrítica é um estado hipervolêmico. A inflamação e proliferação celular (hipercelularidade) nos capilares glomerulares causam obstrução, diminuindo drasticamente a TFG. O rim falha em filtrar sal e água, levando à retenção primária de volume, hipertensão e edema.",
+                    c: "Incorreto. Isso descreve a GNRP, que é uma evolução grave e incomum da GNPA, não o mecanismo nefrítico usual.",
+                    d: "Incorreto. A TFG está *reduzida* na síndrome nefrítica, não preservada. A retenção de volume é primária (falha na filtração), não por ativação do SRAA (que é o mecanismo nefrótico)."
+                }
+            },
+            {
+                topic: "Tópico 2: Glomerulonefrite Proliferativa Aguda (GNPA) / Pós-Infecciosa",
+                question: "10. Embora os achados da GNPA sejam classicamente nefríticos, a patogênese envolve depósitos de imunocomplexos em múltiplas localizações. Qual combinação de achados na IF e ME é a mais precisa para esta doença?",
+                options: [
+                    { id: "a", text: "IF: Linear (IgG); ME: Depósitos subendoteliais." },
+                    { id: "b", text: "IF: Granular (IgG e C3); ME: Depósitos subepiteliais (\"humps\"), mesangiais e subendoteliais." },
+                    { id: "c", text: "IF: Pauci-imune (negativa); ME: Apagamento de pedicelos." },
+                    { id: "d", text: "IF: Granular (IgA); ME: Depósitos mesangiais exclusivos." }
+                ],
+                correctAnswer: "b",
+                feedback: {
+                    a: "Incorreto. A IF da GNPA é granular, não linear.",
+                    b: "Correto. A IF é granular (depósitos descontínuos de IgG e C3). A ME confirma a presença de depósitos em *todas* as três localizações: mesangial, subendotelial (causando a inflamação nefrítica) e subepitelial (os \"humps\" patognomônicos).",
+                    c: "Incorreto. Este é o perfil da Doença de Lesões Mínimas.",
+                    d: "Incorreto. Este é o perfil da Nefropatia por IgA."
+                }
+            },
+            // Tópico 3
+            {
+                topic: "Tópico 3: Glomerulonefrite Rapidamente Progressiva (GNRP) / Crescêntica",
+                question: "11. A formação de \"crescentes\" celulares, achado histológico definidor da GNRP, é um processo proliferativo que se origina primariamente a partir de qual evento?",
+                options: [
+                    { id: "a", text: "Infiltração maciça de neutrófilos e macrófagos no espaço de Bowman, que se organizam em forma de crescente." },
+                    { id: "b", text: "Proliferação das células mesangiais, que migram para o espaço urinário e comprimem o tufo capilar." },
+                    { id: "c", text: "Estímulo mitótico direto dos anticorpos anti-MBG sobre as células epiteliais parietais." },
+                    { id: "d", text: "Extravasamento de fibrinogênio para o espaço de Bowman, sua clivagem em fibrina e a subsequente proliferação das células epiteliais parietais." }
+                ],
+                correctAnswer: "d",
+                feedback: {
+                    a: "Incorreto. As células inflamatórias (neutrófilos, macrófagos) ficam *aprisionadas* na crescente, mas não são as células que proliferam para formá-la.",
+                    b: "Incorreto. As células que proliferam são as epiteliais parietais (da cápsula de Bowman), não as mesangiais.",
+                    c: "Incorreto. O estímulo não é o anticorpo em si, mas sim os mediadores inflamatórios e a fibrina resultante da lesão da MBG.",
+                    d: "Correto. A lesão da MBG (por qualquer um dos 3 tipos de GNRP) permite o extravasamento de componentes do plasma, incluindo trombina e fibrinogênio. No espaço de Bowman, o fibrinogênio é clivado em fibrina. A fibrina atua como um potente estímulo mitogênico para as células epiteliais parietais, que proliferam e formam os \"crescentes\"."
+                }
+            },
+            {
+                topic: "Tópico 3: Glomerulonefrite Rapidamente Progressiva (GNRP) / Crescêntica",
+                question: "12. Um paciente com GNRP apresenta hemoptise recorrente. A Imunofluorescência (IF) da biópsia renal mostra um padrão linear difuso para IgG e C3. Qual é o alvo antigênico mais provável nesta síndrome?",
+                options: [
+                    { id: "a", text: "O receptor de fosfolipase A2 (PLA2R) nos podócitos." },
+                    { id: "b", text: "Componentes do citoplasma de neutrófilos (ANCA)." },
+                    { id: "c", text: "O colágeno tipo IV da Membrana Basal Glomerular (e alveolar)." },
+                    { id: "d", text: "Antígenos estreptocócicos \"plantados\" na MBG." }
+                ],
+                correctAnswer: "c",
+                feedback: {
+                    a: "Incorreto. O Anti-PLA2R causa Nefropatia Membranosa (síndrome nefrótica) e não afeta os pulmões.",
+                    b: "Incorreto. O ANCA causa GNRP Pauci-imune (IF negativa ou granular escassa), não linear. Embora possa causar hemoptise (vasculite pulmonar), o padrão da IF não bate.",
+                    c: "Correto. A combinação de GNRP (lesão renal) com hemoptise (lesão pulmonar) é a Síndrome de Goodpasture. O padrão de IF linear é patognomônico da GNRP Tipo Anti-MBG, onde o anticorpo ataca um componente uniforme da MBG, que é o colágeno tipo IV, também presente na membrana basal alveolar.",
+                    d: "Incorreto. Antígenos estreptocócicos causariam GNPA, com IF granular, não linear."
+                }
+            },
+            {
+                topic: "Tópico 3: Glomerulonefrite Rapidamente Progressiva (GNRP) / Crescêntica",
+                question: "13. Na classificação da GNRP, o Tipo 3 (Pauci-imune) é caracterizado por:",
+                options: [
+                    { id: "a", text: "Depósitos granulares de imunocomplexos (IgG e C3) subendoteliais e mesangiais, geralmente uma evolução de uma GNPA." },
+                    { id: "b", text: "Depósitos lineares de IgG ao longo da MBG, sem depósitos granulares visíveis." },
+                    { id: "c", text: "Ausência ou escassez de depósitos de imunocomplexos na IF, frequentemente associada a ANCA sérico positivo e vasculite sistêmica." },
+                    { id: "d", text: "Depósitos eletrodensos subepiteliais (\"humps\") com formação de crescentes exuberantes." }
+                ],
+                correctAnswer: "c",
+                feedback: {
+                    a: "Incorreto. Isso descreve a GNRP mediada por Imunocomplexos (Tipo 1 ou 3, dependendo da classificação; Tipo 1 no PDF).",
+                    b: "Incorreto. Isso descreve a GNRP Tipo Anti-MBG (Tipo 2 no PDF).",
+                    c: "Correto. Pauci-imune significa \"pouco imune\". Na biópsia, a IF é negativa ou apresenta depósitos mínimos. A doença é mediada por autoanticorpos não direcionados ao glomérulo, mas sim ao citoplasma de neutrófilos (ANCA), que causam vasculite.",
+                    d: "Incorreto. \"Humps\" são característicos da GNPA, não da GNRP Pauci-imune."
+                }
+            },
+            {
+                topic: "Tópico 3: Glomerulonefrite Rapidamente Progressiva (GNRP) / Crescêntica",
+                question: "14. (Baseada na numeração do PDF) Um paciente adulto desenvolve síndrome nefrítica aguda. A biópsia mostra 70% dos glomérulos com crescentes. A IF revela um padrão granular grosseiro no mesângio e subendotélio. Este quadro é mais compatível com:",
+                options: [
+                    { id: "a", text: "GNRP Tipo 2 (Anti-MBG)." },
+                    { id: "b", text: "GNRP Tipo 3 (Pauci-imune, ANCA+)." },
+                    { id: "c", text: "GNRP Tipo 1 (Deposição de imunocomplexos)." },
+                    { id: "d", text: "Síndrome de Goodpasture." }
+                ],
+                correctAnswer: "c",
+                feedback: {
+                    a: "Incorreto. A GNRP Tipo 2 (Anti-MBG) teria um padrão de IF *linear*.",
+                    b: "Incorreto. A GNRP Tipo 3 (Pauci-imune) teria uma IF *negativa* ou com depósitos escassos.",
+                    c: "Correto. O quadro é de GNRP (crescentes). A chave é a IF: \"granular grosseiro no mesângio e subendotélio\". Isso indica uma GNRP mediada por Imunocomplexos. De acordo com a classificação específica do PDF, esta é a GNRP Tipo 1.",
+                    d: "Incorreto. Síndrome de Goodpasture é um sinônimo para a GNRP Tipo Anti-MBG (Tipo 2), que teria IF linear."
+                }
+            },
+            {
+                topic: "Tópico 3: Glomerulonefrite Rapidamente Progressiva (GNRP) / Crescêntica",
+                question: "15. A Síndrome de Goodpasture é uma emergência médica. O mecanismo de lesão pulmonar (alveolite hemorrágica) e renal (glomerulonefrite) é explicado por:",
+                options: [
+                    { id: "a", text: "Uma reação cruzada onde os anticorpos anti-MBG (colágeno IV) reagem também com a membrana basal alveolar." },
+                    { id: "b", text: "Deposição de imunocomplexos circulantes (ex: pós-infecciosos) tanto nos alvéolos quanto nos glomérulos." },
+                    { id: "c", text: "Ação sistêmica de ANCA (anticorpos anti-citoplasma de neutrófilos) que causam vasculite em ambos os órgãos." },
+                    { id: "d", text: "Lesão podocitária primária no rim e lesão de pneumócitos tipo II no pulmão por linfócitos T citotóxicos." }
+                ],
+                correctAnswer: "a",
+                feedback: {
+                    a: "Correto. A Síndrome de Goodpasture é causada por anticorpos (IgG) que reconhecem um epítopo específico no colágeno tipo IV. Esta proteína é um componente estrutural tanto da MBG quanto da membrana basal alveolar, explicando a reação cruzada e a lesão em ambos os órgãos.",
+                    b: "Incorreto. Imunocomplexos circulantes (como na GNPA) raramente causam doença pulmonar significativa e teriam IF granular.",
+                    c: "Incorreto. Embora a vasculite ANCA+ possa afetar rim e pulmão, este é um mecanismo *diferente* da Síndrome de Goodpasture (que é Anti-MBG).",
+                    d: "Incorreto. O ataque é humoral (anticorpos) contra a membrana basal, não celular (linfócitos T) contra podócitos ou pneumócitos."
+                }
+            },
+            // Tópico 4
+            {
+                topic: "Tópico 4: Nefropatia Membranosa (NM)",
+                question: "16. A Nefropatia Membranosa (NM) primária em adultos é predominantemente causada pela formação de imunocomplexos *in situ*. Qual é o alvo antigênico intrínseco mais comumente envolvido, localizado nos pés dos podócitos?",
+                options: [
+                    { id: "a", text: "Colágeno tipo IV da lâmina rara externa." },
+                    { id: "b", text: "Receptor de fosfolipase A2 (PLA2R) e Trombospondina." },
+                    { id: "c", text: "Antígenos estreptocócicos \"plantados\" no subepitélio." },
+                    { id: "d", text: "Componentes do citoplasma de neutrófilos (ANCA)." }
+                ],
+                correctAnswer: "b",
+                feedback: {
+                    a: "Incorreto. O colágeno tipo IV é o alvo na Síndrome de Goodpasture (Anti-MBG), não na NM.",
+                    b: "Correto. A NM primária é uma doença autoimune onde o alvo é um antígeno intrínseco do podócito. O principal alvo (~70-80% dos casos) é o receptor de fosfolipase A2 (PLA2R). A Trombospondina tipo 1 é outro alvo identificado. A ligação do anticorpo (IgG) a estes receptores forma o IC *in situ* no espaço subepitelial.",
+                    c: "Incorreto. Antígenos estreptocócicos \"plantados\" causam GNPA.",
+                    d: "Incorreto. ANCA está associado à GNRP Pauci-imune."
+                }
+            },
+            {
+                topic: "Tópico 4: Nefropatia Membranosa (NM)",
+                question: "17. Qual é o mecanismo imunológico central que leva à lesão podocitária e proteinúria maciça na Nefropatia Membranosa?",
+                options: [
+                    { id: "a", text: "O recrutamento de neutrófilos e macrófagos para o espaço subepitelial, que fagocitam os pedicelos." },
+                    { id: "b", text: "A ativação do sistema complemento pela via clássica (IgG) no local do depósito, culminando na formação de C5b-9 (MAC) que se liga e destrói os pedicelos." },
+                    { id: "c", text: "A compressão física dos pedicelos pelos grandes depósitos de imunocomplexos, causando seu apagamento mecânico." },
+                    { id: "d", text: "A liberação de granzimas e citocinas por linfócitos T disfuncionais, em um processo independente de complemento." }
+                ],
+                correctAnswer: "b",
+                feedback: {
+                    a: "Incorreto. Na NM, os depósitos são subepiteliais (afastados do sangue) e não há recrutamento significativo de células inflamatórias (neutrófilos). A lesão é humoral.",
+                    b: "Correto. A NM é o protótipo da lesão nefrótica mediada por complemento. Os ICs subepiteliais (IgG) ativam a via clássica, que progride até a formação do Complexo de Ataque à Membrana (C5b-9). O MAC se insere na membrana dos pedicelos dos podócitos, causando lise celular, destacamento e perda da barreira de filtração.",
+                    c: "Incorreto. O apagamento não é mecânico; é um processo ativo de lesão celular induzida pelo MAC.",
+                    d: "Incorreto. Isso descreve a provável patogênese da Doença de Lesões Mínimas, não da NM. A NM é dependente de anticorpos e complemento."
+                }
+            },
+            {
+                topic: "Tópico 4: Nefropatia Membranosa (NM)",
+                question: "18. Um achado clássico da Nefropatia Membranosa na Microscopia Ótica (MO) é o espessamento difuso da MBG. Qual coloração especial evidencia melhor este achado e qual imagem é produzida?",
+                options: [
+                    { id: "a", text: "PAS (Ácido Periódico de Schiff), que cora a MBG em magenta, mostrando um aspecto lamelar." },
+                    { id: "b", text: "Hematoxilina-Eosina (HE), que mostra proliferação de células mesangiais." },
+                    { id: "c", text: "Impregnação argêntica (Prata), que revela \"espículas\" (spikes) na superfície externa da MBG." },
+                    { id: "d", text: "Tricrômio de Masson, que cora os depósitos em vermelho, contrastando com a MBG em azul." }
+                ],
+                correctAnswer: "c",
+                feedback: {
+                    a: "Incorreto. O PAS cora a MBG em magenta e mostrará o espessamento, mas não revela as \"espículas\" com a mesma clareza da prata.",
+                    b: "Incorreto. A NM classicamente *não* tem proliferação celular (nem mesangial, nem inflamatória) na MO.",
+                    c: "Correto. A impregnação argêntica (sais de prata) cora a MBG de preto. Na NM, os depósitos de ICs subepiteliais não se coram, mas a MBG reativa cresce *ao redor* desses depósitos. Isso cria projeções da MBG (coradas em preto) entre os depósitos, parecendo \"espículas\" (spikes) na superfície externa da MBG.",
+                    d: "Incorreto. O Tricrômio é usado para avaliar fibrose (colágeno), não sendo a principal ferramenta para diagnosticar NM."
+                }
+            },
+            {
+                topic: "Tópico 4: Nefropatia Membranosa (NM)",
+                question: "19. Um paciente adulto com síndrome nefrótica pura é submetido à biópsia renal. A MO com impregnação argêntica mostra espessamento difuso da MBG com formação de \"espículas\". Com base na patogênese descrita no material, qual padrão de Imunofluorescência (IF) é o mais esperado?",
+                options: [
+                    { id: "a", text: "Padrão granular grosseiro, descontínuo, restrito ao mesângio (IgA)." },
+                    { id: "b", text: "Padrão linear e contínuo de IgG e C5b-9 ao longo da superfície da MBG, refletindo a aglomeração e deposição contínua dos ICs subepiteliais." },
+                    { id: "c", text: "Padrão totalmente negativo (pauci-imune)." },
+                    { id: "d", text: "Padrão granular fino e descontínuo de C3, sem deposição de IgG." }
+                ],
+                correctAnswer: "b",
+                feedback: {
+                    a: "Incorreto. Este padrão é sugestivo de Nefropatia por IgA.",
+                    b: "Correto. Esta é uma questão baseada estritamente no PDF fornecido. Embora a NM seja classicamente descrita como \"granular fina\" (pois os depósitos são subepiteliais e descontínuos), o PDF afirma que os ICs \"tendem a se aglomerar [...] depositando de maneira contínua na superfície da membrana basal glomerular\" e descreve o padrão como \"contínuo/linear na fluorescência\" para IgG e C5b-9.",
+                    c: "Incorreto. Este é o padrão da DLM ou da GNRP Pauci-imune.",
+                    d: "Incorreto. A NM é classicamente mediada por IgG (IgG4), que então ativa o complemento (C3 e C5b-9)."
+                }
+            },
+            {
+                topic: "Tópico 4: Nefropatia Membranosa (NM)",
+                question: "20. Embora a Nefropatia Membranosa possa ter remissão completa, uma complicação crônica temida é a evolução para:",
+                options: [
+                    { id: "a", text: "Glomerulonefrite Rapidamente Progressiva (GNRP) com formação de crescentes." },
+                    { id: "b", text: "Glomerulosclerose Segmentar e Focal (GESF), com fibrose de partes do glomérulo e insuficiência renal crônica." },
+                    { id: "c", text: "Doença de Lesões Mínimas (DLM), após a eliminação dos imunocomplexos." },
+                    { id: "d", text: "Glomerulonefrite Pós-Infecciosa crônica, devido à persistência do antígeno." }
+                ],
+                correctAnswer: "b",
+                feedback: {
+                    a: "Incorreto. A formação de crescentes é extremamente rara na NM pura, pois falta o componente inflamatório (nefrítico) intenso.",
+                    b: "Correto. A lesão podocitária crônica e a deposição de ICs na NM podem levar a um processo de cicatrização aberrante (fibrose). Se a doença não remitir, ela pode progredir para um padrão histológico de Glomerulosclerose Segmentar e Focal (GESF), que é uma via comum de progressão para insuficiência renal crônica.",
+                    c: "Incorreto. DLM é uma doença distinta; a NM não evolui para DLM.",
+                    d: "Incorreto. NM e GNPA são doenças com patogêneses diferentes."
+                }
+            },
+            // Tópico 5
+            {
+                topic: "Tópico 5: Doença por Lesões Mínimas (DLM)",
+                question: "21. Um menino de 4 anos apresenta edema generalizado e proteinúria maciça (índice proteína/creatinina > 3,5). A biópsia renal é realizada. Qual é a \"tríade\" de achados esperada na avaliação histopatológica completa (MO, IF, ME)?",
+                options: [
+                    { id: "a", text: "MO: Hipercelularidade mesangial; IF: Depósitos granulares de IgM; ME: Depósitos subendoteliais." },
+                    { id: "b", text: "MO: Glomérulos normais; IF: Padrão linear de IgG; ME: Espessamento da MBG." },
+                    { id: "c", text: "MO: Glomérulos normais; IF: Negativa (sem imunocomplexos); ME: Apagamento/fusão difusa dos pedicelos." },
+                    { id: "d", text: "MO: Crescentes celulares; IF: Pauci-imune; ME: Rupturas da MBG." }
+                ],
+                correctAnswer: "c",
+                feedback: {
+                    a: "Incorreto. Esta descrição aproxima-se de uma GESF ou Nefropatia por IgM, não de DLM.",
+                    b: "Incorreto. IF linear com espessamento da MBG seria GNRP Anti-MBG ou talvez NM (embora a IF da NM seja classicamente granular/contínua).",
+                    c: "Correto. Este é o diagnóstico clássico da DLM (a causa mais comum de síndrome nefrótica em crianças). Na MO, os glomérulos parecem normais (daí o nome \"lesões mínimas\"). Na IF, não há depósitos de imunocomplexos (é negativa). O diagnóstico só é firmado na ME, que revela a única alteração: o apagamento (ou fusão) difuso dos processos pedicelares dos podócitos.",
+                    d: "Incorreto. Isso descreve uma GNRP Pauci-imune."
+                }
+            },
+            {
+                topic: "Tópico 5: Doença por Lesões Mínimas (DLM)",
+                question: "22. A patogênese da Doença por Lesões Mínimas (DLM) difere fundamentalmente da maioria das outras glomerulopatias primárias. A hipótese mais aceita para o \"apagamento\" dos pedicelos envolve:",
+                options: [
+                    { id: "a", text: "Deposição de imunocomplexos subepiteliais muito pequenos para serem vistos na IF, mas que ativam o C5b-9 localmente." },
+                    { id: "b", text: "Uma disfunção imune (provavelmente de linfócitos T) que leva à liberação de citocinas ou fatores de permeabilidade tóxicos aos podócitos." },
+                    { id: "c", text: "Anticorpos direcionados contra o colágeno tipo IV, causando desestabilização da MBG e, secundariamente, a retração dos pedicelos." },
+                    { id: "d", text: "Infecção viral direta dos podócitos, levando à sua disfunção e alteração morfológica." }
+                ],
+                correctAnswer: "b",
+                feedback: {
+                    a: "Incorreto. A DLM é considerada uma doença pauci-imune, e a ausência de depósitos de complemento (C3, C5b-9) na IF fala contra essa hipótese.",
+                    b: "Correto. A DLM não é uma doença de imunocomplexos. A patogênese é \"pauci-imune\". A principal hipótese é que uma disfunção de linfócitos T leva à produção de um \"fator de permeabilidade\" (citocinas, granzimas) que é diretamente tóxico aos podócitos, alterando seu citoesqueleto e causando o apagamento dos pedicelos.",
+                    c: "Incorreto. Anticorpos contra colágeno IV causam a Síndrome de Goodpasture.",
+                    d: "Incorreto. Embora infecções virais possam *desencadear* a DLM, a patogênese não é de infecção direta, mas sim de disfunção imune."
+                }
+            },
+            {
+                topic: "Tópico 5: Doença por Lesões Mínimas (DLM)",
+                question: "23. A Doença por Lesões Mínimas (DLM) é conhecida por suas associações sistêmicas, embora seja frequentemente idiopática em crianças. Qual das seguintes condições é uma associação clássica da DLM em adultos?",
+                options: [
+                    { id: "a", text: "Síndrome de Goodpasture." },
+                    { id: "b", text: "Vasculite associada ao ANCA." },
+                    { id: "c", text: "Infecção por Estreptococos beta-hemolítico." },
+                    { id: "d", text: "Linfoma de Hodgkin." }
+                ],
+                correctAnswer: "d",
+                feedback: {
+                    a: "Incorreto. Não há associação conhecida.",
+                    b: "Incorreto. Não há associação conhecida.",
+                    c: "Incorreto. Infecção estreptocócica está associada à GNPA.",
+                    d: "Correto. Em crianças, a DLM é geralmente idiopática ou pós-infecciosa/vacinal. Em adultos, embora rara, ela pode ser secundária (paraneoplásica) a outras condições, notavelmente o Linfoma de Hodgkin e outras malignidades hematológicas."
+                }
+            },
+            {
+                topic: "Tópico 5: Doença por Lesões Mínimas (DLM)",
+                question: "24. A excelente resposta da Doença por Lesões Mínimas (DLM) aos corticosteroides, apesar da ausência de infiltração inflamatória visível na MO, sugere que:",
+                options: [
+                    { id: "a", text: "Os corticosteroides atuam diretamente na MBG, restaurando suas cargas negativas." },
+                    { id: "b", text: "A doença não tem componente imunológico, e os corticosteroides agem por um mecanismo hemodinâmico desconhecido." },
+                    { id: "c", text: "Os corticosteroides corrigem a disfunção do sistema imune adaptativo (linfócitos) que está causando a lesão podocitária." },
+                    { id: "d", text: "Os corticosteroides são eficazes apenas por reduzirem a pressão arterial sistêmica, diminuindo a filtração de proteínas." }
+                ],
+                correctAnswer: "c",
+                feedback: {
+                    a: "Incorreto. Corticosteroides são imunossupressores; eles não atuam diretamente na estrutura da MBG.",
+                    b: "Incorreto. A doença *tem* um componente imunológico (disfunção de linfócitos T), e é por isso que os corticosteroides funcionam.",
+                    c: "Correto. A resposta dramática aos corticosteroides, mesmo sem inflamação visível na MO, reforça a hipótese de que a DLM é uma doença mediada pelo sistema imune (provavelmente linfócitos T). Os corticosteroides são imunossupressores potentes que agem corrigindo essa disfunção imune adaptativa, cessando a produção do \"fator de permeabilidade\".",
+                    d: "Incorreto. A DLM não costuma cursar com hipertensão significativa, e o mecanismo de ação do corticoide é imunológico, não hemodinâmico."
+                }
+            },
+            {
+                topic: "Tópico 5: Doença por Lesões Mínimas (DLM)",
+                question: "25. A principal consequência fisiopatológica do \"apagamento dos pedicelos\" na DLM é:",
+                options: [
+                    { id: "a", text: "A compressão dos capilares glomerulares, levando a um quadro nefrítico com oligúria." },
+                    { id: "b", text: "A perda da integridade estrutural da MBG e de suas cargas negativas, alterando a permeabilidade da barreira e permitindo albuminúria maciça." },
+                    { id: "c", text: "O estímulo à proliferação das células epiteliais parietais, com rápida formação de crescentes." },
+                    { id: "d", text: "A ativação da via clássica do complemento, resultando em inflamação glomerular aguda." }
+                ],
+                correctAnswer: "b",
+                feedback: {
+                    a: "Incorreto. O apagamento dos pedicelos não comprime os capilares; ele afeta a barreira de filtração, levando a um quadro nefrótico, não nefrítico.",
+                    b: "Correto. Os pedicelos e as fendas de filtração são essenciais para a barreira de tamanho, e sua integridade (incluindo suas cargas negativas de superfície) é necessária para manter a seletividade da barroieira. O apagamento difuso destrói ambas as seletividades (tamanho e carga), permitindo a passagem maciça de albumina (albuminúria nefrótica).",
+                    c: "Incorreto. Isso descreve a GNRP.",
+                    d: "Incorreto. A DLM é pauci-imune e não ativa o complemento."
+                }
+            }
+        ];
+
+        // --- LÓGICA DE RENDERIZAÇÃO E INTERATIVIDADE ---
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const quizContainer = document.getElementById('quiz-container');
+            const resetButton = document.getElementById('reset-button');
+
+            // Agrupa questões por tópico
+            const questionsByTopic = quizData.reduce((acc, q) => {
+                if (!acc[q.topic]) {
+                    acc[q.topic] = [];
+                }
+                acc[q.topic].push(q);
+                return acc;
+            }, {});
+
+            // Renderiza o quiz
+            function renderQuiz() {
+                let quizHTML = "";
+                for (const topic in questionsByTopic) {
+                    // Adiciona o título do tópico
+                    quizHTML += `<h2 class="text-2xl font-bold text-blue-700 mt-8 mb-4 border-b-2 border-blue-200 pb-2">${topic}</h2>`;
+                    
+                    // Adiciona as questões do tópico
+                    questionsByTopic[topic].forEach(q => {
+                        quizHTML += `
+                            <div class="bg-white rounded-lg shadow-md mb-6 p-4 md:p-6 question-block" data-correct-answer="${q.correctAnswer}">
+                                <p class="text-lg font-semibold text-gray-800 mb-5">${q.question}</p>
+                                <div class="space-y-3">
+                                    ${q.options.map(option => `
+                                        <div class="option-card border border-gray-300 rounded-md p-4 cursor-pointer hover:bg-blue-50 hover:border-blue-400" data-answer="${option.id}">
+                                            <div class="flex items-start">
+                                                <span class="option-prefix flex-shrink-0 flex items-center justify-center w-6 h-6 bg-gray-200 text-gray-700 font-bold rounded-full mr-3">${option.id.toUpperCase()}</span>
+                                                <span class="flex-1">${option.text}</span>
+                                            </div>
+                                            <!-- Feedback oculto -->
+                                            <p class="feedback-text text-sm mt-3 pt-3 border-t">
+                                                ${q.feedback[option.id]}
+                                            </p>
+                                        </div>
+                                    `).join('')}
+                                </div>
+                            </div>
+                        `;
+                    });
+                }
+                quizContainer.innerHTML = quizHTML;
+            }
+
+            // Manipula o clique na opção
+            function handleOptionClick(event) {
+                const optionCard = event.target.closest('.option-card');
+                if (!optionCard) return; // Sai se o clique não foi em um card
+
+                const questionBlock = optionCard.closest('.question-block');
+                if (questionBlock.dataset.answered === 'true') {
+                    return; // Impede múltiplas respostas
+                }
+                questionBlock.dataset.answered = 'true'; // Marca a questão como respondida
+
+                const selectedAnswer = optionCard.dataset.answer;
+                const correctAnswer = questionBlock.dataset.correctAnswer;
+                const allOptions = questionBlock.querySelectorAll('.option-card');
+
+                allOptions.forEach(opt => {
+                    const optionId = opt.dataset.answer;
+                    const feedbackText = opt.querySelector('.feedback-text');
+                    
+                    // Remove classes de hover e cursor
+                    opt.classList.remove('hover:bg-blue-50', 'hover:border-blue-400', 'cursor-pointer');
+                    
+                    // Mostra o feedback
+                    if (feedbackText) {
+                        feedbackText.style.display = 'block';
+                    }
+
+                    // Aplica classes de estilo
+                    if (optionId === correctAnswer) {
+                        opt.classList.add('feedback-correct');
+                    } else if (optionId === selectedAnswer) {
+                        opt.classList.add('feedback-incorrect');
+                    } else {
+                        opt.classList.add('feedback-revealed');
+                    }
+                });
+            }
+
+            // Reseta o quiz
+            resetButton.addEventListener('click', () => {
+                // Simplesmente recarrega a página para reiniciar
+                location.reload();
+            });
+
+            // Inicializa o quiz
+            renderQuiz();
+            quizContainer.addEventListener('click', handleOptionClick);
+        });
+    </script>
+</body>
+</html>
